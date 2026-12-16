@@ -1,9 +1,9 @@
 package com.mediateam.servlet;
 
-import com.mediateam.dao.EquipmentDao;
 import com.mediateam.dao.MemberDao;
 import com.mediateam.model.Equipment;
 import com.mediateam.model.TeamMember;
+import com.mediateam.service.EquipmentService;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.ServletException;
@@ -14,13 +14,12 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.List;
 
 @WebServlet("/equipment")
 public class EquipmentServlet extends HttpServlet {
 
-    private final EquipmentDao equipmentDao = new EquipmentDao();
+    private final EquipmentService equipmentService = new EquipmentService();
     private final MemberDao memberDao = new MemberDao();
 
     @Override
@@ -30,7 +29,7 @@ public class EquipmentServlet extends HttpServlet {
         String status = req.getParameter("status");
 
         try {
-            List<Equipment> list = equipmentDao.findAll(keyword, category, status);
+            List<Equipment> list = equipmentService.list(keyword, category, status);
             List<TeamMember> members = memberDao.findAll(null, "在职");
             req.setAttribute("equipments", list);
             req.setAttribute("members", members);
@@ -55,28 +54,32 @@ public class EquipmentServlet extends HttpServlet {
                 eq.setCategory(StringUtils.defaultIfBlank(req.getParameter("category"), "相机"));
                 String priceStr = StringUtils.defaultIfBlank(req.getParameter("price"), "0");
                 eq.setPrice(new BigDecimal(priceStr.trim()));
-                eq.setStatus("在库");
                 eq.setRemark(StringUtils.trimToEmpty(req.getParameter("remark")));
-                equipmentDao.insert(eq);
+                equipmentService.register(eq);
+                req.getSession().setAttribute("flashSuccess", "设备【" + eq.getName() + "】入库登记成功");
             } else if ("borrow".equals(action)) {
                 long id = Long.parseLong(req.getParameter("id"));
                 long borrowerId = Long.parseLong(req.getParameter("borrowerId"));
-                TeamMember borrower = memberDao.findById(borrowerId);
-                String borrowerName = borrower != null ? borrower.getName() : "未知成员";
-                equipmentDao.borrow(id, borrowerId, borrowerName, LocalDate.now().toString());
+                equipmentService.borrow(id, borrowerId);
+                req.getSession().setAttribute("flashSuccess", "设备借出登记成功");
             } else if ("return".equals(action)) {
                 long id = Long.parseLong(req.getParameter("id"));
-                equipmentDao.updateStatus(id, "在库");
+                equipmentService.returnEquipment(id);
+                req.getSession().setAttribute("flashSuccess", "设备已归还入库");
             } else if ("repair".equals(action)) {
                 long id = Long.parseLong(req.getParameter("id"));
-                equipmentDao.updateStatus(id, "维修");
+                equipmentService.markRepair(id);
+                req.getSession().setAttribute("flashSuccess", "设备已标记为维修状态");
             } else if ("delete".equals(action)) {
                 long id = Long.parseLong(req.getParameter("id"));
-                equipmentDao.delete(id);
+                equipmentService.delete(id);
+                req.getSession().setAttribute("flashSuccess", "设备记录已删除");
             }
-            resp.sendRedirect(req.getContextPath() + "/equipment");
+        } catch (IllegalArgumentException e) {
+            req.getSession().setAttribute("flashError", e.getMessage());
         } catch (SQLException e) {
             throw new ServletException("设备操作失败", e);
         }
+        resp.sendRedirect(req.getContextPath() + "/equipment");
     }
 }
