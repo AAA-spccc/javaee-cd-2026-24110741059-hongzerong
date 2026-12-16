@@ -1,9 +1,9 @@
 package com.mediateam.servlet;
 
 import com.mediateam.dao.MemberDao;
-import com.mediateam.dao.ProjectDao;
 import com.mediateam.model.ProjectItem;
 import com.mediateam.model.TeamMember;
+import com.mediateam.service.ProjectService;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.ServletException;
@@ -13,13 +13,12 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.List;
 
 @WebServlet("/projects")
 public class ProjectServlet extends HttpServlet {
 
-    private final ProjectDao projectDao = new ProjectDao();
+    private final ProjectService projectService = new ProjectService();
     private final MemberDao memberDao = new MemberDao();
 
     @Override
@@ -28,7 +27,7 @@ public class ProjectServlet extends HttpServlet {
         String stage = req.getParameter("stage");
 
         try {
-            List<ProjectItem> projects = projectDao.findAll(platform, stage);
+            List<ProjectItem> projects = projectService.list(platform, stage);
             List<TeamMember> members = memberDao.findAll(null, "在职");
 
             req.setAttribute("projects", projects);
@@ -47,57 +46,29 @@ public class ProjectServlet extends HttpServlet {
         String action = StringUtils.defaultString(req.getParameter("action"), "add");
         try {
             if ("add".equals(action)) {
-                ProjectItem p = new ProjectItem();
-                p.setTitle(StringUtils.trimToEmpty(req.getParameter("title")));
-                p.setPlatform(StringUtils.defaultIfBlank(req.getParameter("platform"), "抖音"));
-                String ownerIdStr = req.getParameter("ownerId");
-                if (StringUtils.isNotBlank(ownerIdStr)) {
-                    long ownerId = Long.parseLong(ownerIdStr);
-                    TeamMember owner = memberDao.findById(ownerId);
-                    p.setOwnerId(ownerId);
-                    p.setOwnerName(owner != null ? owner.getName() : "未指定");
-                } else {
-                    p.setOwnerName("未指定");
-                }
-                String stage = StringUtils.defaultIfBlank(req.getParameter("stage"), "选题策划");
-                p.setStage(stage);
-                p.setProgress(defaultProgressForStage(stage, req.getParameter("progress")));
-                p.setDueDate(StringUtils.defaultIfBlank(req.getParameter("dueDate"), LocalDate.now().plusDays(7).toString()));
-                p.setRemark(StringUtils.trimToEmpty(req.getParameter("remark")));
-                projectDao.insert(p);
+                projectService.createProject(
+                        req.getParameter("title"),
+                        req.getParameter("platform"),
+                        req.getParameter("ownerId"),
+                        req.getParameter("stage"),
+                        req.getParameter("progress"),
+                        req.getParameter("dueDate"),
+                        req.getParameter("remark")
+                );
+                req.getSession().setAttribute("flashSuccess", "新内容项目立项成功");
             } else if ("progress".equals(action)) {
                 long id = Long.parseLong(req.getParameter("id"));
-                String stage = StringUtils.defaultIfBlank(req.getParameter("stage"), "选题策划");
-                int progress = defaultProgressForStage(stage, req.getParameter("progress"));
-                projectDao.updateProgress(id, stage, progress);
+                projectService.updateProgress(id, req.getParameter("stage"), req.getParameter("progress"));
+                req.getSession().setAttribute("flashSuccess", "项目阶段与进度已更新");
             } else if ("delete".equals(action)) {
-                projectDao.delete(Long.parseLong(req.getParameter("id")));
+                projectService.delete(Long.parseLong(req.getParameter("id")));
+                req.getSession().setAttribute("flashSuccess", "项目记录已删除");
             }
-            resp.sendRedirect(req.getContextPath() + "/projects");
+        } catch (IllegalArgumentException e) {
+            req.getSession().setAttribute("flashError", e.getMessage());
         } catch (SQLException e) {
             throw new ServletException("项目操作失败", e);
         }
-    }
-
-    private int defaultProgressForStage(String stage, String progressParam) {
-        if (StringUtils.isNotBlank(progressParam)) {
-            return Integer.parseInt(progressParam.trim());
-        }
-        switch (stage) {
-            case "选题策划":
-                return 15;
-            case "脚本撰写":
-                return 30;
-            case "拍摄录制":
-                return 55;
-            case "后期剪辑":
-                return 75;
-            case "审片待发":
-                return 90;
-            case "已发布":
-                return 100;
-            default:
-                return 20;
-        }
+        resp.sendRedirect(req.getContextPath() + "/projects");
     }
 }
