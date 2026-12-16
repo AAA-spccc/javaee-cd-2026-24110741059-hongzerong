@@ -1,0 +1,5 @@
+# 数据库连接配置模板（本地部署或容器部署可通过环境变量 DB_URL / DB_USER / DB_PASSWORD 覆盖）
+db.driver=com.mysql.cj.jdbc.Driver
+db.url=jdbc:mysql://localhost:3306/media_team_db?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+db.username=root
+db.password=CHANGE_ME
