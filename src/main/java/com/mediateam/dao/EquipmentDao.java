@@ -129,6 +129,39 @@ public class EquipmentDao {
         }
     }
 
+    public Equipment findById(Long id) throws SQLException {
+        String sql = "SELECT id, asset_code, name, category, price, status, borrower_id, borrower_name, borrowed_at, remark " +
+                     "FROM team_equipment WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DBUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setLong(1, id);
+            rs = ps.executeQuery();
+            return rs.next() ? mapRow(rs) : null;
+        } finally {
+            DBUtil.close(conn, ps, rs);
+        }
+    }
+
+    public boolean existsByAssetCode(String assetCode) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM team_equipment WHERE asset_code = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DBUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setString(1, assetCode);
+            rs = ps.executeQuery();
+            return rs.next() && rs.getInt(1) > 0;
+        } finally {
+            DBUtil.close(conn, ps, rs);
+        }
+    }
+
     public int countByStatus(String status) throws SQLException {
         String sql = "SELECT COUNT(*) FROM team_equipment WHERE status = ?";
         Connection conn = null;
