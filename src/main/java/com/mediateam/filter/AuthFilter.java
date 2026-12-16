@@ -30,6 +30,8 @@ public class AuthFilter implements Filter {
 
         request.setCharacterEncoding("UTF-8");
         response.setCharacterEncoding("UTF-8");
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader("X-Frame-Options", "SAMEORIGIN");
 
         String uri = request.getRequestURI();
         String ctx = request.getContextPath();
