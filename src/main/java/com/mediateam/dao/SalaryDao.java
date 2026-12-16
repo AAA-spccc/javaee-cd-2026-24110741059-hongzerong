@@ -101,6 +101,40 @@ public class SalaryDao {
         }
     }
 
+    public SalaryRecord findById(Long id) throws SQLException {
+        String sql = "SELECT id, member_id, member_name, pay_month, base_amount, bonus_amount, allowance_amount, " +
+                     "deduction_amount, total_amount, status, remark FROM team_salary WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DBUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setLong(1, id);
+            rs = ps.executeQuery();
+            return rs.next() ? mapRow(rs) : null;
+        } finally {
+            DBUtil.close(conn, ps, rs);
+        }
+    }
+
+    public boolean existsByMemberAndMonth(Long memberId, String payMonth) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM team_salary WHERE member_id = ? AND pay_month = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DBUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setLong(1, memberId);
+            ps.setString(2, payMonth);
+            rs = ps.executeQuery();
+            return rs.next() && rs.getInt(1) > 0;
+        } finally {
+            DBUtil.close(conn, ps, rs);
+        }
+    }
+
     public BigDecimal sumTotalAmount() throws SQLException {
         String sql = "SELECT COALESCE(SUM(total_amount), 0) FROM team_salary";
         Connection conn = null;
