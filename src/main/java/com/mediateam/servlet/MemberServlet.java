@@ -1,7 +1,7 @@
 package com.mediateam.servlet;
 
-import com.mediateam.dao.MemberDao;
 import com.mediateam.model.TeamMember;
+import com.mediateam.service.MemberService;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.ServletException;
@@ -18,7 +18,7 @@ import java.util.List;
 @WebServlet("/members")
 public class MemberServlet extends HttpServlet {
 
-    private final MemberDao memberDao = new MemberDao();
+    private final MemberService memberService = new MemberService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -27,9 +27,9 @@ public class MemberServlet extends HttpServlet {
         String editId = req.getParameter("editId");
 
         try {
-            List<TeamMember> members = memberDao.findAll(keyword, status);
+            List<TeamMember> members = memberService.list(keyword, status);
             if (StringUtils.isNotBlank(editId)) {
-                req.setAttribute("editMember", memberDao.findById(Long.parseLong(editId)));
+                req.setAttribute("editMember", memberService.findById(Long.parseLong(editId)));
             }
             req.setAttribute("members", members);
             req.setAttribute("keyword", keyword);
@@ -47,10 +47,14 @@ public class MemberServlet extends HttpServlet {
         try {
             if ("delete".equals(action)) {
                 long id = Long.parseLong(req.getParameter("id"));
-                memberDao.delete(id);
+                memberService.delete(id);
+                req.getSession().setAttribute("flashSuccess", "成员记录已删除");
             } else {
                 TeamMember m = new TeamMember();
                 String idStr = req.getParameter("id");
+                if (StringUtils.isNotBlank(idStr)) {
+                    m.setId(Long.parseLong(idStr));
+                }
                 m.setName(StringUtils.trimToEmpty(req.getParameter("name")));
                 m.setPosition(StringUtils.trimToEmpty(req.getParameter("position")));
                 m.setDepartment(StringUtils.trimToEmpty(req.getParameter("department")));
@@ -59,17 +63,14 @@ public class MemberServlet extends HttpServlet {
                 m.setBaseSalary(new BigDecimal(salaryStr.trim()));
                 m.setStatus(StringUtils.defaultIfBlank(req.getParameter("status"), "在职"));
                 m.setJoinDate(StringUtils.defaultIfBlank(req.getParameter("joinDate"), LocalDate.now().toString()));
-
-                if (StringUtils.isNotBlank(idStr)) {
-                    m.setId(Long.parseLong(idStr));
-                    memberDao.update(m);
-                } else {
-                    memberDao.insert(m);
-                }
+                memberService.save(m);
+                req.getSession().setAttribute("flashSuccess", "成员【" + m.getName() + "】保存成功");
             }
-            resp.sendRedirect(req.getContextPath() + "/members");
+        } catch (IllegalArgumentException e) {
+            req.getSession().setAttribute("flashError", e.getMessage());
         } catch (SQLException e) {
             throw new ServletException("保存成员数据失败", e);
         }
+        resp.sendRedirect(req.getContextPath() + "/members");
     }
 }
