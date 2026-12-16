@@ -35,8 +35,8 @@ public class AuthFilter implements Filter {
         String ctx = request.getContextPath();
         String path = uri.substring(ctx.length());
 
-        // 放行登录页、静态资源与登录接口
-        if (path.equals("/login") || path.equals("/login.jsp") || path.startsWith("/assets/")) {
+        // 放行登录页、健康检查探针、静态资源与登录接口
+        if (path.equals("/login") || path.equals("/login.jsp") || path.equals("/health") || path.startsWith("/assets/")) {
             chain.doFilter(req, resp);
             return;
         }
