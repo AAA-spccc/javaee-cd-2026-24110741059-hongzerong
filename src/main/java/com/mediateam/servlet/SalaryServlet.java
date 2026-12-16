@@ -1,9 +1,9 @@
 package com.mediateam.servlet;
 
 import com.mediateam.dao.MemberDao;
-import com.mediateam.dao.SalaryDao;
 import com.mediateam.model.SalaryRecord;
 import com.mediateam.model.TeamMember;
+import com.mediateam.service.SalaryService;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.ServletException;
@@ -20,7 +20,7 @@ import java.util.List;
 @WebServlet("/salaries")
 public class SalaryServlet extends HttpServlet {
 
-    private final SalaryDao salaryDao = new SalaryDao();
+    private final SalaryService salaryService = new SalaryService();
     private final MemberDao memberDao = new MemberDao();
 
     @Override
@@ -29,7 +29,7 @@ public class SalaryServlet extends HttpServlet {
         String status = req.getParameter("status");
 
         try {
-            List<SalaryRecord> records = salaryDao.findAll(payMonth, status);
+            List<SalaryRecord> records = salaryService.list(payMonth, status);
             List<TeamMember> members = memberDao.findAll(null, null);
 
             BigDecimal filteredTotal = BigDecimal.ZERO;
@@ -56,36 +56,33 @@ public class SalaryServlet extends HttpServlet {
         try {
             if ("add".equals(action)) {
                 long memberId = Long.parseLong(req.getParameter("memberId"));
-                TeamMember member = memberDao.findById(memberId);
-
-                BigDecimal base = parseAmount(req.getParameter("baseAmount"),
-                        member != null ? member.getBaseSalary() : BigDecimal.ZERO);
+                BigDecimal baseInput = parseOptionalAmount(req.getParameter("baseAmount"));
                 BigDecimal bonus = parseAmount(req.getParameter("bonusAmount"), BigDecimal.ZERO);
                 BigDecimal allowance = parseAmount(req.getParameter("allowanceAmount"), BigDecimal.ZERO);
                 BigDecimal deduction = parseAmount(req.getParameter("deductionAmount"), BigDecimal.ZERO);
-                BigDecimal total = base.add(bonus).add(allowance).subtract(deduction);
-
-                SalaryRecord r = new SalaryRecord();
-                r.setMemberId(memberId);
-                r.setMemberName(member != null ? member.getName() : "未知成员");
-                r.setPayMonth(StringUtils.defaultIfBlank(req.getParameter("payMonth"), YearMonth.now().toString()));
-                r.setBaseAmount(base);
-                r.setBonusAmount(bonus);
-                r.setAllowanceAmount(allowance);
-                r.setDeductionAmount(deduction);
-                r.setTotalAmount(total.max(BigDecimal.ZERO));
-                r.setStatus("待发放");
-                r.setRemark(StringUtils.trimToEmpty(req.getParameter("remark")));
-                salaryDao.insert(r);
+                salaryService.createSalary(memberId, req.getParameter("payMonth"), baseInput,
+                        bonus, allowance, deduction, req.getParameter("remark"));
+                req.getSession().setAttribute("flashSuccess", "月度工资单生成成功");
             } else if ("pay".equals(action)) {
-                salaryDao.markPaid(Long.parseLong(req.getParameter("id")));
+                salaryService.markPaid(Long.parseLong(req.getParameter("id")));
+                req.getSession().setAttribute("flashSuccess", "已标记为已发放");
             } else if ("delete".equals(action)) {
-                salaryDao.delete(Long.parseLong(req.getParameter("id")));
+                salaryService.delete(Long.parseLong(req.getParameter("id")));
+                req.getSession().setAttribute("flashSuccess", "工资单记录已删除");
             }
-            resp.sendRedirect(req.getContextPath() + "/salaries");
+        } catch (IllegalArgumentException e) {
+            req.getSession().setAttribute("flashError", e.getMessage());
         } catch (SQLException e) {
             throw new ServletException("薪资操作失败", e);
         }
+        resp.sendRedirect(req.getContextPath() + "/salaries");
+    }
+
+    private BigDecimal parseOptionalAmount(String val) {
+        if (StringUtils.isBlank(val)) {
+            return null;
+        }
+        return new BigDecimal(val.trim());
     }
 
     private BigDecimal parseAmount(String val, BigDecimal fallback) {
