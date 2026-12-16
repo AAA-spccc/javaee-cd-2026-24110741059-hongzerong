@@ -79,31 +79,31 @@
         </tr>
         </thead>
         <tbody>
-        <c:forEach var="eq" items="${equipments}">
+        <c:forEach var="item" items="${equipments}">
             <tr>
-                <td><code><c:out value="${eq.assetCode}"/></code></td>
-                <td><strong><c:out value="${eq.name}"/></strong></td>
-                <td><c:out value="${eq.category}"/></td>
-                <td>¥${eq.price}</td>
+                <td><code><c:out value="${item.assetCode}"/></code></td>
+                <td><strong><c:out value="${item.name}"/></strong></td>
+                <td><c:out value="${item.category}"/></td>
+                <td>¥${item.price}</td>
                 <td>
                     <c:choose>
-                        <c:when test="${eq.status == '在库'}"><span class="badge badge-green">在库</span></c:when>
-                        <c:when test="${eq.status == '借出'}"><span class="badge badge-amber">借出</span></c:when>
+                        <c:when test="${item.status == '在库'}"><span class="badge badge-green">在库</span></c:when>
+                        <c:when test="${item.status == '借出'}"><span class="badge badge-amber">借出</span></c:when>
                         <c:otherwise><span class="badge badge-red">维修</span></c:otherwise>
                     </c:choose>
                 </td>
                 <td>
-                    <c:if test="${not empty eq.borrowerName}">
-                        <c:out value="${eq.borrowerName}"/> (${eq.borrowedAt})
+                    <c:if test="${not empty item.borrowerName}">
+                        <c:out value="${item.borrowerName}"/> (${item.borrowedAt})
                     </c:if>
-                    <c:if test="${empty eq.borrowerName}">-</c:if>
+                    <c:if test="${empty item.borrowerName}">-</c:if>
                 </td>
-                <td><c:out value="${eq.remark}"/></td>
+                <td><c:out value="${item.remark}"/></td>
                 <td>
-                    <c:if test="${eq.status == '在库'}">
+                    <c:if test="${item.status == '在库'}">
                         <form method="post" action="${pageContext.request.contextPath}/equipment" class="inline-form">
                             <input type="hidden" name="action" value="borrow">
-                            <input type="hidden" name="id" value="${eq.id}">
+                            <input type="hidden" name="id" value="${item.id}">
                             <select name="borrowerId" style="width:95px; padding:4px;">
                                 <c:forEach var="m" items="${members}">
                                     <option value="${m.id}"><c:out value="${m.name}"/></option>
@@ -113,20 +113,20 @@
                         </form>
                         <form method="post" action="${pageContext.request.contextPath}/equipment" class="inline-form">
                             <input type="hidden" name="action" value="repair">
-                            <input type="hidden" name="id" value="${eq.id}">
+                            <input type="hidden" name="id" value="${item.id}">
                             <button type="submit" class="btn btn-sm btn-warning">报修</button>
                         </form>
                     </c:if>
-                    <c:if test="${eq.status != '在库'}">
+                    <c:if test="${item.status != '在库'}">
                         <form method="post" action="${pageContext.request.contextPath}/equipment" class="inline-form">
                             <input type="hidden" name="action" value="return">
-                            <input type="hidden" name="id" value="${eq.id}">
+                            <input type="hidden" name="id" value="${item.id}">
                             <button type="submit" class="btn btn-sm btn-success">归还/恢复在库</button>
                         </form>
                     </c:if>
                     <form method="post" action="${pageContext.request.contextPath}/equipment" class="inline-form" onsubmit="return confirm('确认删除该设备？');">
                         <input type="hidden" name="action" value="delete">
-                        <input type="hidden" name="id" value="${eq.id}">
+                        <input type="hidden" name="id" value="${item.id}">
                         <button type="submit" class="btn btn-sm btn-danger">删除</button>
                     </form>
                 </td>
