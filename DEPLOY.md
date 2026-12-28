@@ -22,8 +22,8 @@
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/AAA-spccc/media-team-manager.git
-cd media-team-manager
+git clone https://github.com/AAA-spccc/javaee-cd-2026-24110741059-hongzerong.git
+cd javaee-cd-2026-24110741059-hongzerong
 
 # 2. 复制环境变量模板并按需修改密码
 cp .env.example .env
